@@ -1,0 +1,47 @@
+name: 📦 Supply Chain Security
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    - cron: '0 6 * * *'
+
+jobs:
+  supply-chain:
+    name: 🔗 Supply Chain Security
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: 🐍 Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: 📦 Check npm for malware
+      if: hashFiles('package-lock.json') != ''
+      run: |
+        npm install -g @socketsecurity/cli
+        socket security scan || true
+    
+    - name: 🛡️ Check PyPI packages
+      if: hashFiles('requirements.txt') != ''
+      run: |
+        pip install pip-audit
+        pip-audit -r requirements.txt --desc || true
+    
+    - name: 📊 Generate SBOM
+      uses: anchore/sbom-action@v0
+      with:
+        path: ./
+        format: spdx-json
+        output: sbom.spdx.json
+    
+    - name: 📤 Upload SBOM
+      uses: actions/upload-artifact@v4
+      with:
+        name: sbom
+        path: sbom.spdx.json

@@ -1,0 +1,38 @@
+name: 📊 Code Quality
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  quality:
+    name: 📈 Quality Check
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: 🐍 Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: 📦 Install Tools
+      run: |
+        pip install --upgrade pip
+        pip install black flake8 mypy pylint isort bandit
+    
+    - name: 🔍 Python Code Analysis
+      run: |
+        if find . -name "*.py" -type f | grep -q .; then
+          echo "Running flake8..."
+          flake8 . --max-line-length=120 --count --statistics --exit-zero
+          
+          echo "Running black..."
+          black --check . --diff --color || true
+          
+          echo "Running mypy..."
+          mypy . --ignore-missing-imports || true
+        fi
